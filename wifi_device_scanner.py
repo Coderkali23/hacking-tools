@@ -30,6 +30,8 @@ ANDROID_OUIS = {
     "18:4C:0A", "1C:6F:65", "24:A2:07", "28:76:5F", "34:54:6D", "4C:12:FB",
     "58:F7:0B", "5C:51:4F", "6C:7B:6D", "7C:05:0D", "84:14:68", "88:DB:8D",
     "90:B1:1C", "9C:7E:85", "B4:E6:2D", "D4:A2:52", "E8:D0:AC",
+    "00:13:77", "00:16:6C", "00:25:86", "00:26:CB", "00:2A:FA", "00:2F:D5",
+    "40:16:7E", "58:2F:20", "70:44:BD", "CC:2D:E0", "00:16:45", "00:25:9C",
 }
 
 IOS_KEYWORDS = [
@@ -45,6 +47,8 @@ ANDROID_KEYWORDS = [
 ANDROID_VENDOR_KEYWORDS = {
     "SAMSUNG", "HUAWEI", "XIAOMI", "LG", "ONEPLUS", "GOOGLE", "MOTOROLA",
     "LENOVO", "ZTE", "OPPO", "VIVO", "NOKIA", "REALME", "ASUS",
+    "HTC", "PIXEL", "MOTOROLA", "ZENFONE", "REDMI", "XIAOMI",
+    "MEIZU", "SONY", "TCL", "BLACKBERRY",
 }
 
 DEVICE_TYPE_APPLE = {"iOS", "Apple"}
@@ -186,6 +190,35 @@ def parse_nmap(network):
     return devices
 
 
+def scan_with_ping(network, workers=80, timeout=1):
+    ping_cmd = shutil.which("ping")
+    if not ping_cmd:
+        return []
+
+    ips = list(network.hosts())
+    alive = []
+
+    def ping(ip):
+        try:
+            result = subprocess.run(
+                [ping_cmd, "-c", "1", "-W", str(timeout), str(ip)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            return str(ip) if result.returncode == 0 else None
+        except OSError:
+            return None
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(workers, len(ips) or 1)) as executor:
+        futures = [executor.submit(ping, ip) for ip in ips]
+        for future in concurrent.futures.as_completed(futures):
+            ip = future.result()
+            if ip:
+                alive.append(ip)
+
+    return alive
+
+
 def parse_avahi():
     if not is_command_available("avahi-browse"):
         return {}
@@ -221,14 +254,15 @@ def guess_device_type(name, vendor, mac):
 
     if any(keyword in vendor_upper for keyword in ["APPLE", "IPHONE", "IPAD", "MAC", "AIRPODS", "AIRPOD"]):
         return "Apple"
-    if any(keyword in vendor_upper for keyword in ["GOOGLE", "SAMSUNG", "HUAWEI", "XIAOMI", "LG", "ONEPLUS", "MOTOROLA", "LENOVO", "ZTE", "OPPO", "VIVO", "NOKIA", "REALME", "ASUS"]):
-        return "Android"
-    if "GOOGLE" in vendor_upper and "LLC" in vendor_upper:
+    if any(keyword in vendor_upper for keyword in ANDROID_VENDOR_KEYWORDS):
         return "Android"
 
     if any(keyword in name_lower for keyword in ["apple", "ios", "iphone", "ipad"]):
         return "iOS"
-    if any(keyword in name_lower for keyword in ["android", "pixel", "galaxy", "oneplus", "redmi", "mi", "moto"]):
+    if any(keyword in name_lower for keyword in ["android", "pixel", "galaxy", "oneplus", "redmi", "mi", "moto", "huawei", "xiaomi", "oppo", "vivo", "lenovo", "nokia", "asus", "htc", "blackberry"]):
+        return "Android"
+
+    if "GOOGLE" in vendor_upper and "LLC" in vendor_upper:
         return "Android"
 
     return "Unknown"
