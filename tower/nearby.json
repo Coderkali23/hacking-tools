@@ -1,0 +1,43 @@
+{
+  "center": {
+    "lat": 37.7749,
+    "lon": -122.4194,
+    "radius_m": 1500.0
+  },
+  "count": 3,
+  "towers": [
+    {
+      "lat": 37.775,
+      "lon": -122.4194,
+      "mcc": "310",
+      "mnc": "410",
+      "lac": "1001",
+      "cid": "20001",
+      "radio": "GSM",
+      "operator": "T-Mobile",
+      "distance_m": 11.1
+    },
+    {
+      "lat": 37.776,
+      "lon": -122.418,
+      "mcc": "310",
+      "mnc": "260",
+      "lac": "1002",
+      "cid": "20002",
+      "radio": "LTE",
+      "operator": "Verizon",
+      "distance_m": 173.5
+    },
+    {
+      "lat": 37.77,
+      "lon": -122.43,
+      "mcc": "310",
+      "mnc": "150",
+      "lac": "1003",
+      "cid": "20003",
+      "radio": "WCDMA",
+      "operator": "AT&T",
+      "distance_m": 1079.3
+    }
+  ]
+}
